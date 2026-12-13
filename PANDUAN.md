@@ -1,28 +1,29 @@
-# tutur. — panduan website (Random Forest, layout sidebar)
+# Panduan Website
 
-Website statis untuk GitHub Pages, tanpa server. Semua langkah (baca audio → 66 fitur → Random Forest)
-berjalan di browser pengunjung, jadi tidak kena limit seperti Hugging Face / Streamlit.
+Website *tutur.* dibuat dalam bentuk website statis dan di-deploy menggunakan GitHub Pages. Seluruh proses, mulai dari membaca audio, menghitung 66 fitur, hingga klasifikasi menggunakan Random Forest (RF), berjalan langsung di browser tanpa memerlukan server tambahan.
+
+Website memiliki dua skenario klasifikasi:
 
 | Skenario | Model | File di folder `model/` |
 |---|---|---|
-| 1 · Status bicara | Random Forest · MFCC-Statistik (52) | `speech_status.json`, `speech_status.bin` |
-| 2 · Tingkat keparahan | Random Forest · MFCC + Akustik (66) | `severity.json`, `severity.bin` |
+| 1. Status bicara | Random Forest · MFCC-Statistik (52 fitur) | `speech_status.json`, `speech_status.bin` |
+| 2. Tingkat keparahan | Random Forest · MFCC + Akustik (66 fitur) | `severity.json`, `severity.bin` |
 
-Pengaturan RF: `n_estimators=300, max_depth=None, min_samples_leaf=5, class_weight="balanced_subsample"`.
+Parameter RF yang digunakan: `n_estimators=300`, `max_depth=None`, `min_samples_leaf=5`, dan `class_weight="balanced_subsample"`.
 
-## 1. Ekspor model dari Colab
+## 1. Ekspor Model dari Colab
 
-1. Buka notebook `TORGO_Final_2Skenario_RF_ECAPA.ipynb` (atau notebook Bab IX, karena variabelnya sama) dan jalankan sampai Bab VII.
-2. Tambah sel baru di paling bawah, tempel isi **`colab/sel_ekspor_web.py`**, lalu jalankan.
-3. Sel ini melatih ulang kedua RF dengan setelan terbaik, mengecek bahwa file ekspor identik dengan sklearn
-   (harus muncul selisih sekitar 1e-7), lalu mengunduh `tutur_web_model.zip`.
-4. Ekstrak zip. Isinya folder `model/` (4 file) dan `parity/` (untuk `cek.html`).
+1. Buka notebook `TORGO_Final_2Skenario_RF_ECAPA.ipynb` atau notebook Bab IX, lalu jalankan hingga Bab VII.
+2. Tambahkan sel baru di bagian akhir notebook.
+3. Salin isi file `colab/sel_ekspor_web.py` ke dalam sel tersebut, lalu jalankan.
+4. Kedua model RF akan dilatih ulang dengan parameter terbaik dan diperiksa kesesuaiannya dengan hasil sklearn. Selisih prediksi yang diharapkan sekitar 1e-7.
+5. Setelah selesai, file `tutur_web_model.zip` akan terunduh. Ekstrak file tersebut untuk mendapatkan folder `model/` dan `parity/`.
 
-## 2. File yang diunggah ke GitHub
+## 2. File untuk GitHub
 
-**Unggah / timpa:**
+Unggah atau timpa file berikut di repository:
 
-```
+```text
 index.html
 cek.html
 .nojekyll
@@ -33,68 +34,48 @@ assets/js/forest.js
 assets/js/dsp.js
 assets/js/praat.js
 assets/js/features.js
-model/speech_status.json     (dari zip Colab)
-model/speech_status.bin      (dari zip Colab)
-model/severity.json          (dari zip Colab)
-model/severity.bin           (dari zip Colab)
+model/speech_status.json
+model/speech_status.bin
+model/severity.json
+model/severity.bin
 ```
 
-**Hapus dari repo bila sempat diunggah (versi WavLM/HuBERT, tidak dipakai lagi):**
+File model diambil dari hasil ekspor Colab.
 
-```
+Jika file versi WavLM/HuBERT atau SVM masih ada di repository, hapus karena sudah tidak digunakan:
+
+```text
 assets/js/svm.js
 model/manifest.json
-model/svm_speech_status.json, model/svm_speech_status.bin
-model/svm_severity.json, model/svm_severity.bin
+model/svm_speech_status.json
+model/svm_speech_status.bin
+model/svm_severity.json
+model/svm_severity.bin
 model/wavlm_l8.onnx.part000 ... part009
 model/hubert_l12.onnx.part000 ... part012
 ```
 
-Semua file berukuran kecil (model RF sekitar 2 MB per skenario), jadi bisa diunggah lewat
-**Add file → Upload files** di GitHub.
+Ukuran model RF relatif kecil, sekitar 2 MB per skenario. Seluruh file dapat diunggah langsung melalui **Add file → Upload files** di GitHub.
 
-## 3. Coba di komputer sendiri (opsional)
+## 3. Menjalankan Website Secara Lokal
 
-Browser tidak menjalankan Web Worker dari `file://`, jadi pakai server kecil:
+Untuk mencoba website di komputer sendiri, jalankan local server karena browser tidak mengizinkan Web Worker bekerja melalui `file://`.
 
-```bash
-cd torgo-web
-```
+Buka terminal pada folder `torgo-web`, kemudian jalankan:
 
 ```bash
 python -m http.server 8000
 ```
 
-Buka `http://localhost:8000`. Tombol **Klasifikasikan** aktif setelah ada suara dan model berhasil dimuat.
+Buka `http://localhost:8000` melalui browser.
 
-`http://localhost:8000/cek.html` (perlu folder `parity/`) membandingkan fitur dan prediksi notebook dengan hasil browser:
+Tombol **Klasifikasikan** dapat digunakan setelah audio tersedia dan model berhasil dimuat.
 
-- MFCC, ZCR, RMS, centroid: selisih relatif sangat kecil (di bawah 0,1%).
-- F0, jitter, shimmer, HNR: kecil, bisa sedikit lebih besar karena merupakan port dari Praat.
-- Kolom "status sama" dan "severity sama" sebaiknya (hampir) penuh.
+### Pemeriksaan Hasil
 
-Setelah dicek, folder `parity/` boleh dihapus.
+Halaman `http://localhost:8000/cek.html` digunakan untuk membandingkan hasil ekstraksi fitur dan prediksi browser dengan notebook. Folder `parity/` harus tersedia untuk menjalankan pemeriksaan ini.
 
-## 4. Mengaktifkan GitHub Pages
-
-Jika repo sudah aktif, cukup unggah file di atas dan tunggu 1–2 menit.
-Untuk repo baru: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
-
-## 5. Mengubah tampilan
-
-- Warna: variabel di atas `assets/css/style.css` (`--deep`, `--teal`, `--slate`, `--paper`).
-- Lebar sidebar: `--side` di `style.css`. Menu sidebar dan kartu "Model aktif": bagian `<aside class="side">` di `index.html`.
-- Kalimat contoh untuk direkam: array `PROMPTS` di `assets/js/app.js`.
-- Angka akurasi: bagian `#kinerja` di `index.html` (cari `data-val`).
-- Tabel metode, Pojok Bacaan, dan tautan referensi: bagian `#metode` dan `#bacaan` di `index.html`.
-
-## 6. Kalau ada masalah
-
-| Gejala | Penyebab & solusi |
-|---|---|
-| Muncul "Model belum tersedia" | 4 file di `model/` belum diunggah atau namanya berbeda |
-| Tombol Klasifikasikan tetap abu-abu | belum ada rekaman/file, atau model gagal dimuat (lihat poin di atas) |
-| Halaman blank saat dibuka dengan klik dua kali | harus lewat server (langkah 3) atau GitHub Pages |
-| Tombol mikrofon tidak merespons | izin mikrofon ditolak; buka ikon gembok di address bar, izinkan mikrofon |
-| File tidak bisa dibaca | ubah ke WAV/MP3 dulu |
-| Hasil rekaman terasa beda dengan file TORGO | wajar: mikrofon, ruangan, dan bahasa berbeda dari data latih |
+Hasil yang diharapkan:
+- MFCC, ZCR, RMS, dan centroid memiliki selisih relatif di bawah 0,1%.
+- F0, jitter, shimmer, dan HNR memiliki selisih yang relatif kecil, meskipun dapat sedikit berbeda karena implementasi Praat di browser.
+- Kolom status dan severity sebaiknya menunjukkan hasil yang sama atau hampir
